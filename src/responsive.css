@@ -202,11 +202,6 @@
   .company {
     display: none;
   }
-  .demo {
-    min-height: 38px;
-    font-size: 12px;
-    padding: 7px 9px;
-  }
   .heading {
     margin: 20px 0 5px;
   }
@@ -373,7 +368,6 @@
   .wrap {
     width: calc(100% - 20px);
   }
-  .demo span,
   .parcel {
     display: none;
   }

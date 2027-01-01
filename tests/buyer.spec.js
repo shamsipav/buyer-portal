@@ -31,11 +31,23 @@ for (const width of [320, 390, 768, 1024, 1440]) {
       readFileSync(await (await download).path()).equals(readFileSync('public/invoice-demo.pdf')),
     ).toBeTruthy()
     for (const index of [0, 1, 2, 3, 4]) {
-      const select = page.getByLabel('Демо-сценарий')
-      await select.selectOption({ index })
-      await expect(page.locator('.progress h2')).toHaveText(
-        await select.locator('option').nth(index).innerText(),
-      )
+      const picker = page.getByRole('combobox', { name: 'Демо-сценарий' })
+      await picker.click()
+      const options = page.getByRole('option')
+      await expect(options).toHaveCount(5)
+      const bounds = await page.getByRole('listbox').boundingBox()
+      expect(bounds.x).toBeGreaterThanOrEqual(0)
+      expect(bounds.x + bounds.width).toBeLessThanOrEqual(width)
+      const title = [
+        'Заявка принята',
+        'Подбираем товары',
+        'Предложение готово',
+        'Готовим к отгрузке',
+        'Заказ отгружен',
+      ][index]
+      await options.nth(index).click()
+      await expect(picker).toHaveAttribute('aria-expanded', 'false')
+      await expect(page.locator('.progress h2')).toHaveText(title)
       await expect(page.locator('a[download]')).toHaveCount(index ? 1 : 0)
       if (index > 0) await expect(page.locator('.badge')).toHaveText(index > 2 ? 'Оплачено' : 'Не оплачено')
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)

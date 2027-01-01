@@ -23,8 +23,7 @@ dd {
   margin: 0;
 }
 button,
-input,
-select {
+input {
   font: inherit;
   color: inherit;
 }
@@ -52,7 +51,6 @@ button:disabled {
   cursor: default;
 }
 :focus-visible,
-.demo:focus-within,
 .search:focus-within {
   outline: 3px solid #719cff;
   outline-offset: 3px;
@@ -71,7 +69,6 @@ header {
 .bar,
 .brand,
 .heading,
-.demo,
 .actions,
 .toolbar,
 .filters,
@@ -103,36 +100,10 @@ footer,
   color: var(--muted);
   font-weight: 500;
 }
-.demo {
-  position: relative;
-  overflow: hidden;
-  margin-left: auto;
-  cursor: pointer;
-  border: 1px solid #dce3ee;
-  border-radius: 9px;
-  font-size: 13px;
-  font-weight: 550;
-  padding: 9px 12px;
-  color: #485973;
-}
-.demo:hover,
 .view:hover {
   border-color: #9bb5ff;
   background: #f6f9ff;
   color: var(--blue);
-}
-.demo svg:first-child {
-  margin-right: 8px;
-}
-.demo svg:last-of-type {
-  margin-left: 10px;
-}
-.demo select {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  opacity: 0;
-  cursor: pointer;
 }
 .company {
   margin-left: 24px;

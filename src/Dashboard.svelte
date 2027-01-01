@@ -5,13 +5,13 @@
     Check,
     CircleCheck,
     Printer,
-    SlidersHorizontal,
     X,
     FileText,
     Info,
     Copy,
   } from '@lucide/svelte'
-  import { scenarios, steps, price, type Scenario } from './order'
+  import { steps, price, type Scenario } from './order'
+  import ScenarioPicker from './ScenarioPicker.svelte'
   import Products from './Products.svelte'
   import illustration from './parcel.svg'
 
@@ -68,18 +68,7 @@
     <div class="brand"><img src="./mark.svg" alt="" width="34" height="34" />Снабли</div>
     <span class="subtitle">Кабинет покупателя</span>
     {#if demo}
-      <label class="demo">
-        <SlidersHorizontal size={16} /> Демо<span>-сценарий</span><ChevronDown size={15} />
-        <select
-          aria-label="Демо-сценарий"
-          value={scenario.id}
-          onchange={(e) => load(scenarios[e.currentTarget.selectedIndex])}
-        >
-          {#each scenarios as state}
-            <option value={state.id}>{state.title}</option>
-          {/each}
-        </select>
-      </label>
+      <ScenarioPicker {scenario} onselect={load} />
     {/if}
     <button
       class="company"
