@@ -610,13 +610,24 @@ h1,
   font-weight: 550;
 }
 .company {
-  max-width: 32%;
+  max-width: 40%;
   text-align: left;
 }
-.company span:nth-child(2) {
+.company-details {
+  min-width: 0;
+}
+.company-name {
+  display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.details-link {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--blue);
+  font-size: 13px;
 }
 .building {
   flex: none;
@@ -634,8 +645,4 @@ h1,
 }
 .badge {
   white-space: nowrap;
-}
-
-.short-step {
-  display: none;
 }

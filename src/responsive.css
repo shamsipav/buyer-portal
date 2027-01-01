@@ -510,12 +510,6 @@
   }
 }
 @media (max-width: 430px) {
-  .full-step {
-    display: none;
-  }
-  .short-step {
-    display: inline;
-  }
   .progress ol {
     justify-content: space-between;
     gap: 4px;

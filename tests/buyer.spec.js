@@ -18,7 +18,10 @@ for (const width of [320, 390, 768, 1024, 1440]) {
     await expect(page.locator('tbody tr')).toHaveCount(1)
     await page.getByRole('textbox').fill('нет совпадений')
     await page.getByText('Показать все товары').click()
-    await page.locator(width <= 670 ? '.payer' : '.company').click()
+    await expect(page.locator('.progress li').nth(2)).toHaveText('3 Предложение', { useInnerText: true })
+    const details = page.locator(width <= 670 ? '.payer' : '.company')
+    await expect(details.getByText('Реквизиты', { exact: true })).toBeVisible()
+    await details.click()
     await expect(page.getByRole('dialog')).toContainText('buyer@example.com')
     await page.keyboard.press('Escape')
     await expect(page.locator('.summary')).toHaveAttribute('aria-busy', 'false')
@@ -48,6 +51,11 @@ for (const width of [320, 390, 768, 1024, 1440]) {
       await options.nth(index).click()
       await expect(picker).toHaveAttribute('aria-expanded', 'false')
       await expect(page.locator('.progress h2')).toHaveText(title)
+      if (index === 2) {
+        await expect(page.locator('.progress p')).toContainText(
+          'скачайте счёт. После подтверждения оплаты начнём сборку заказа.',
+        )
+      }
       await expect(page.locator('a[download]')).toHaveCount(index ? 1 : 0)
       if (index > 0) await expect(page.locator('.badge')).toHaveText(index > 2 ? 'Оплачено' : 'Не оплачено')
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)

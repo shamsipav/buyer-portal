@@ -79,7 +79,10 @@
       aria-haspopup="dialog"
     >
       <span class="building"><Building2 size={19} /></span>
-      <span>{payer.name}</span><ChevronDown size={16} />
+      <span class="company-details">
+        <span class="company-name">{payer.name}</span>
+        <span class="details-link">Реквизиты <ChevronDown size={14} /></span>
+      </span>
     </button>
   </div>
 </header>
@@ -123,6 +126,7 @@
           {:else if scenario.id === 'offer'}Проверьте состав предложения и скачайте счёт.
           {:else if scenario.id === 'paid'}Оплата получена. Дождитесь отгрузки заказа.
           {:else}При получении сверьте товары с накладной.{/if}
+          {#if scenario.id === 'offer'}После подтверждения оплаты начнём сборку заказа.{/if}
         </p>
       </div>
       <ol aria-label="Этапы заявки">
@@ -140,9 +144,7 @@
                 {:else}{i + 1}{/if}
               </span>
             </div>
-            {#if i === 2}
-              <span class="full-step">{label}</span><span class="short-step">Счёт</span>
-            {:else}{label}{/if}
+            {label}
           </li>
         {/each}
       </ol>
