@@ -1,0 +1,51 @@
+name: buyer-portal
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: buyer
+      POSTGRES_USER: buyer
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes:
+      - buyer-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U buyer -d buyer"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    networks: [private]
+    mem_limit: 320m
+    logging: &logs
+      options: { max-size: "5m", max-file: "3" }
+  api:
+    image: mcr.microsoft.com/dotnet/aspnet:10.0
+    restart: unless-stopped
+    user: app
+    working_dir: /app
+    command: ["dotnet", "Api.dll"]
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - ./artifacts/api:/app:ro
+    environment:
+      ASPNETCORE_HTTP_PORTS: "8080"
+      ConnectionStrings__Orders: "Host=db;Database=buyer;Username=buyer;Password=${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD};Maximum Pool Size=12"
+      IntegrationKey: "${INTEGRATION_KEY:?set INTEGRATION_KEY}"
+      Logging__LogLevel__Default: Warning
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:18539:8080"
+    networks: [private, web]
+    mem_limit: 256m
+    logging: *logs
+networks:
+  private:
+    internal: true
+  web:
+volumes:
+  buyer-data:

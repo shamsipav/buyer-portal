@@ -4,11 +4,13 @@ import { readFileSync } from 'node:fs'
 import { order, scenarios, snapshot, filterItems } from '../src/order.ts'
 
 test('order matches source CSV, invoice and line totals', () => {
-  const csv = readFileSync('src/positions.csv', 'utf8').trim().split(/[\r\n]+/)
+  const csv = readFileSync('src/positions.csv', 'utf8')
+    .trim()
+    .split(/[\r\n]+/)
   const keys = csv.shift().split(',')
   assert.equal(order.items.length, csv.length)
   order.items.forEach((item, index) => {
-    const row = keys.map(k => String(item[k] ?? '')).map(s => s.includes(',') ? '"' + s + '"' : s)
+    const row = keys.map((k) => String(item[k] ?? '')).map((s) => (s.includes(',') ? '"' + s + '"' : s))
     assert.equal(row.join(','), csv[index])
     if (item.status === 'matched') assert.equal(item.lineTotalKopecks, item.quantity * item.unitPriceKopecks)
     else assert.equal(item.lineTotalKopecks, null)

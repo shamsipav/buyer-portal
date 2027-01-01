@@ -5,3 +5,7 @@ playwright-report/
 .env*
 *.log
 .DS_Store
+
+**/bin/
+**/obj/
+artifacts/
