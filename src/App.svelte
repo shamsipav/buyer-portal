@@ -1,25 +1,26 @@
 <script lang="ts">
   import { onDestroy } from 'svelte'
   import { scenarios, type Scenario } from './order'
-  import { isPrivate, localView, readOrder, release, withApi, type OrderView } from './client'
+  import { parseLink, localView, readOrder, type OrderView } from './client'
   import Dashboard from './Dashboard.svelte'
 
-  let view = $state.raw<OrderView | null>(isPrivate ? null : localView(scenarios[1]))
+  let access = $state.raw(parseLink(location.hash))
+  let view = $state.raw<OrderView | null>(null)
   let offline = $state(false)
   let loading = $state(false)
   let request: AbortController | undefined
 
   async function load(scenario: Scenario) {
     request?.abort()
-    release(view)
-    if (!isPrivate) view = localView(scenario)
-    if (!withApi) return
+    view = access ? null : localView(scenario)
+    loading = false
+    if (!access && import.meta.env.VITE_USE_API !== 'true') return
     const controller = new AbortController()
     request = controller
     loading = true
     try {
-      const next = await readOrder(scenario, controller.signal)
-      if (controller.signal.aborted) return release(next)
+      const next = await readOrder(scenario, access, controller.signal)
+      if (controller.signal.aborted) return
       view = next
       offline = false
     } catch {
@@ -29,17 +30,20 @@
     }
   }
 
+  function openLink() {
+    access = parseLink(location.hash)
+    offline = false
+    load(scenarios[1])
+  }
   load(scenarios[1])
-  onDestroy(() => {
-    request?.abort()
-    release(view)
-  })
+  onDestroy(() => request?.abort())
 </script>
 
+<svelte:window onhashchange={openLink} />
 {#if view}
-  <Dashboard {view} {load} {offline} {loading} />
+  <Dashboard {view} {access} {load} {offline} {loading} />
 {:else}
-  <section class="gate card" aria-live="polite">
+  <main class="gate card" aria-live="polite">
     {#if loading}
       <h1>Загружаем заявку…</h1>
     {:else}
@@ -47,5 +51,5 @@
       <p>Проверьте персональную ссылку или повторите попытку позже.</p>
       <button class="primary" onclick={() => load(scenarios[1])}>Повторить</button>
     {/if}
-  </section>
+  </main>
 {/if}

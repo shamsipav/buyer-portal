@@ -2,7 +2,7 @@ import order from './order.json' with { type: 'json' }
 
 export { order }
 export type Item = (typeof order.items)[number]
-export type Filter = 'all' | 'matched' | 'other'
+export type Filter = 'all' | 'matched' | 'pending' | 'unavailable'
 
 // The last three snapshots demonstrate one possible outcome of the request.
 // Only the nine offered products are covered by the supplied invoice.
@@ -12,8 +12,7 @@ export const scenarios = [
     step: 0,
     title: 'Заявка принята',
     payment: null,
-    message:
-      'Мы получили список товаров. Скоро начнём проверять цены и сроки отгрузки. Пока от вас ничего не требуется.',
+    message: 'Получили 10 позиций. Проверим цены и сроки отгрузки. Пока от вас ничего не требуется.',
   },
   {
     id: 'selection',
@@ -21,34 +20,32 @@ export const scenarios = [
     title: 'Подбираем товары',
     payment: order.paymentStatus,
     message:
-      'Уточняем цену и срок отгрузки ещё одного товара. Проверьте подобранные позиции и дождитесь окончательного предложения.',
+      'Подобрали 9 из 10 товаров. Уточняем цену и срок отгрузки тройника DN160/110. Дождитесь итогового предложения.',
   },
   {
     id: 'offer',
     step: 2,
     title: 'Предложение готово',
     payment: 'unpaid',
-    message:
-      'Тройника DN160/110 нет в наличии. Проверьте предложение на остальные 9 позиций. Если всё подходит, скачайте счёт для ознакомления.',
+    message: 'Тройника DN160/110 нет в наличии. Проверьте 9 предложенных товаров и скачайте счёт.',
   },
   {
     id: 'paid',
-    step: 2,
+    step: 3,
     title: 'Готовим к отгрузке',
     payment: 'paid',
-    message:
-      'Оплата за 9 позиций получена. Комплектуем заказ без тройника DN160/110. Дополнительных действий не требуется.',
+    message: 'Получили оплату за 9 позиций. Собираем заказ без тройника DN160/110. Дождитесь отгрузки.',
   },
   {
     id: 'shipped',
-    step: 3,
+    step: 4,
     title: 'Заказ отгружен',
     payment: 'paid',
     message: 'Передали перевозчику все 9 оплаченных позиций. При получении сверьте товары с накладной.',
   },
 ] as const
 export type Scenario = (typeof scenarios)[number]
-export const steps = ['Заявка принята', 'Подбор товаров', 'Предложение', 'Отгрузка']
+export const steps = ['Приём', 'Подбор', 'Предложение', 'Сборка', 'Отгрузка']
 
 export function snapshot(scenario: Scenario) {
   const items = order.items.map((item) => {
@@ -80,11 +77,20 @@ export function price(kopecks: number) {
   return format.format(kopecks / 100)
 }
 
+function normalize(text: string) {
+  return text
+    .trim()
+    .toLowerCase()
+    .replaceAll('ё', 'е')
+    .replace(/[‐‑–—]/g, '-')
+    .replace(/(\d)[хx](?=\d)/g, '$1×')
+}
+
 export function filterItems(items: Item[], filter: Filter, query: string) {
-  const words = query.trim().toLowerCase().split(/\s+/)
+  const words = normalize(query).split(/\s+/)
   return items.filter((item) => {
-    if (filter !== 'all' && (filter === 'matched') !== (item.status === 'matched')) return false
-    const text = [item.clientName, item.supplierName, item.supplierSku].join(' ').toLowerCase()
+    if (filter !== 'all' && item.status !== filter) return false
+    const text = normalize([item.clientName, item.supplierName, item.supplierSku].join(' '))
     return words.every((word) => text.includes(word))
   })
 }

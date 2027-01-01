@@ -1,3 +1,8 @@
+@media (min-width: 781px) {
+  .supplier-label {
+    display: none;
+  }
+}
 @media (max-width: 1080px) {
   .wrap {
     width: 94%;
@@ -61,6 +66,7 @@
     margin: 0;
   }
   .actions,
+  .invoice-error,
   .bill > button {
     grid-column: 2;
     grid-row: 1/4;
@@ -114,6 +120,8 @@
     text-align: left;
   }
   .products tr td {
+    min-width: 0;
+    overflow-wrap: anywhere;
     border: 0;
     padding: 0;
     white-space: normal;
@@ -128,13 +136,24 @@
   .products td:nth-child(2),
   .products td:nth-child(3),
   .products td:nth-child(4) {
-    white-space: nowrap;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .supplier-label {
+    color: #45597b;
+    font-weight: 580;
+  }
+  .supplier > svg {
+    display: none;
   }
   .mobile {
     display: block;
     color: var(--muted);
     font-size: 12px;
     font-weight: 450;
+  }
+  .shipping span:last-child {
+    text-align: right;
   }
   .shipping {
     display: flex;
@@ -184,7 +203,7 @@
     display: none;
   }
   .demo {
-    min-height: 34px;
+    min-height: 38px;
     font-size: 12px;
     padding: 7px 9px;
   }
@@ -197,7 +216,8 @@
   }
   .payer {
     display: flex;
-    margin: 0 0 18px;
+    margin: -5px 0 9px;
+    min-height: 40px;
     color: #4c5b73;
     font-size: 13px;
     justify-content: space-between;
@@ -243,16 +263,36 @@
   }
   li {
     font-size: 11px;
-    white-space: normal;
-    line-height: 1.3;
-    flex: 1 1 26%;
-    min-width: 0;
-  }
-  li:nth-child(3) {
-    flex-basis: 30%;
+    line-height: 1.4;
+    flex: 1 0 auto;
+    padding-right: 6px;
   }
   li:last-child {
     flex: 0 0 auto;
+    padding-right: 0;
+  }
+  .progress li:not(:last-child) .track {
+    margin-right: -6px;
+  }
+  .actions,
+  .invoice-error {
+    align-self: stretch;
+  }
+  .search input {
+    font-size: 16px;
+  }
+  .print {
+    min-width: 40px;
+    min-height: 40px;
+    padding: 0;
+    margin-right: -9px;
+  }
+  .bill-top {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .bill h2 {
+    font-size: 13px;
   }
   .node {
     width: 21px;
@@ -298,7 +338,7 @@
     font-size: 12px;
     padding: 6px;
     gap: 4px;
-    min-height: 34px;
+    min-height: 38px;
   }
   .filters button span {
     font-size: 11px;
@@ -357,10 +397,54 @@
     padding: 1px 3px;
   }
   li {
-    font-size: 10px;
+    font-size: 11px;
   }
   .payer {
     font-size: 12px;
+  }
+}
+@media (max-width: 430px) {
+  .full-step {
+    display: none;
+  }
+  .short-step {
+    display: inline;
+  }
+  .progress ol {
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .progress li {
+    flex: 0 1 auto;
+    padding: 0;
+    min-width: 0;
+    white-space: normal;
+    text-align: center;
+  }
+
+  .progress li:not(:last-child) .track,
+  .progress .track {
+    margin: 0 auto 6px;
+    justify-content: center;
+  }
+  .progress .track::after {
+    display: none;
+  }
+  .progress ol {
+    position: relative;
+  }
+  .progress ol::before {
+    content: '';
+    position: absolute;
+    top: 10px;
+    left: 8%;
+    right: 8%;
+    height: 2px;
+    background: #b3c9ec;
+    z-index: -1;
+  }
+  .progress .node {
+    outline: 3px solid #e5efff;
   }
 }
 @media print {
@@ -397,7 +481,8 @@
   }
   .payer {
     display: block;
-    margin-bottom: 12px;
+    min-height: 0;
+    margin: 0 0 12px;
   }
   .progress,
   .bill,
@@ -415,7 +500,7 @@
   }
   .bill {
     display: block;
-    min-width: 220px;
+    min-width: 260px;
   }
   .progress h2,
   .bill .total,
@@ -428,8 +513,13 @@
   li {
     font-size: 10px;
   }
+  .progress ol,
+  .invoice-error,
+  .supplier-label,
+  .sku,
+  .empty,
   .track {
-    display: none;
+    display: none !important;
   }
   .products table {
     display: table;
@@ -462,19 +552,5 @@
   }
   .mobile {
     display: none;
-  }
-}
-@media (max-width: 670px) {
-  .actions {
-    align-self: stretch;
-  }
-  li {
-    padding-right: 6px;
-  }
-  li:last-child {
-    padding: 0;
-  }
-  .track {
-    margin-right: -4px;
   }
 }

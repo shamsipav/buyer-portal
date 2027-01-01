@@ -6,37 +6,63 @@
     $props()
   let query = $state('')
   let filter = $state<Filter>('all')
-  const visible = $derived(filterItems(data.items, filter, query))
-  const otherTitle = $derived(scenario.step < 2 ? 'Ждут подбора' : 'Нет в наличии')
+  let search: HTMLInputElement
+  let printing = $state(false)
+  const visible = $derived(printing ? data.items : filterItems(data.items, filter, query))
+  const pending = $derived(data.items.filter((item) => item.status === 'pending').length)
+  const unavailable = $derived(data.other - pending)
   const filters = $derived([
     { id: 'all', label: 'Все', count: data.items.length },
     { id: 'matched', label: 'Подобраны', count: data.count },
-    { id: 'other', label: otherTitle, count: data.other },
+    { id: 'pending', label: 'Ждут подбора', count: pending },
+    { id: 'unavailable', label: 'Нет в наличии', count: unavailable },
   ] as const)
+
+  function clearSearch() {
+    query = ''
+    search.focus()
+  }
+  const shipped = $derived(scenario.id === 'shipped')
+  const shippingLabel = $derived(shipped ? 'Отгрузка' : 'Отгрузка после оплаты')
 </script>
 
+<svelte:window onbeforeprint={() => (printing = true)} onafterprint={() => (printing = false)} />
 <section class="products card" aria-label="Состав заявки">
   <div class="toolbar">
     <h2>Товары</h2>
     <div class="filters" role="group" aria-label="Фильтр по подбору">
       {#each filters as f}
-        <button aria-pressed={filter === f.id} onclick={() => (filter = f.id)}
-          >{f.label}<span>{f.count}</span></button
-        >
+        {#if f.count || f.id === 'all'}
+          <button aria-pressed={filter === f.id} onclick={() => (filter = f.id)}
+            >{f.label}<span>{f.count}</span></button
+          >
+        {/if}
       {/each}
     </div>
     <div class="search">
       <Search size={17} />
-      <input aria-label="Поиск по товарам" placeholder="Название или артикул" bind:value={query} />
-      {#if query}<button aria-label="Очистить поиск" onclick={() => (query = '')}><X size={16} /></button
-        >{/if}
+      <input
+        aria-label="Поиск по товарам"
+        placeholder="Название или артикул"
+        maxlength="128"
+        enterkeyhint="search"
+        autocomplete="off"
+        bind:this={search}
+        bind:value={query}
+        onkeydown={(e) => {
+          if (e.key === 'Escape' && !e.isComposing) clearSearch()
+        }}
+      />
+      {#if query}<button aria-label="Очистить поиск" onclick={clearSearch}><X size={16} /></button>{/if}
     </div>
   </div>
   <table>
     <thead
       ><tr>
-        <th>Ваша заявка <span>/</span> Предложение поставщика</th>
-        <th>Кол-во</th><th>Цена за ед.</th><th>Сумма</th><th>Отгрузка после оплаты</th>
+        <th scope="col">Ваша заявка <span>/</span> Предложение поставщика</th>
+        <th scope="col">Кол-во</th><th scope="col">Цена за ед.</th><th scope="col">Сумма</th><th scope="col"
+          >{shippingLabel}</th
+        >
       </tr></thead
     >
     <tbody>
@@ -50,7 +76,12 @@
                 <div class="supplier">
                   {#if item.supplierName}
                     <CornerDownRight size={15} />
-                    <span><span class="sr">Предложение поставщика: </span>{item.supplierName}</span>
+                    <span
+                      ><span class="supplier-label">Поставщик · </span>{item.supplierName}
+                      {#if query.trim() && item.supplierSku}<span class="sku">
+                          · {item.supplierSku}</span
+                        >{/if}
+                    </span>
                   {:else}
                     <span class="waiting"
                       >{#if item.status === 'pending'}<Clock3 size={14} />Ожидает подбора{:else}<PackageOpen
@@ -66,11 +97,17 @@
           {#if item.unitPriceKopecks !== null && item.lineTotalKopecks !== null}
             <td><span class="mobile">Цена за ед.</span>{price(item.unitPriceKopecks)}</td>
             <td><span class="mobile">Сумма</span><strong>{price(item.lineTotalKopecks)}</strong></td>
-            <td class="shipping"
-              ><span class="mobile">Отгрузка после оплаты</span>{item.shippingEta
-                ?.replace(' после оплаты', '')
-                .replace('-', '–') ?? 'Уточняется'}</td
-            >
+            <td class="shipping">
+              <span class="mobile">{shippingLabel}</span>
+              {#if shipped}
+                <span class="sent">Отгружено</span>
+              {:else}
+                <span
+                  >{item.shippingEta?.replace(' после оплаты', '').replace(/(\d)-(\d)/, '$1–$2') ??
+                    'Уточняется'}</span
+                >
+              {/if}
+            </td>
           {:else}
             <td colspan="3" class="unknown"
               >{item.status === 'pending' ? 'Цена и срок пока неизвестны' : 'Не включено в счёт'}</td
@@ -83,11 +120,11 @@
   {#if !visible.length}
     <div class="empty" role="status">
       <PackageSearch size={32} />
-      <strong>{!data.count && filter === 'matched' ? 'Подбор ещё не начался' : 'Товары не найдены'}</strong>
+      <strong>Товары не найдены</strong>
       <button
         onclick={() => {
           filter = 'all'
-          query = ''
+          clearSearch()
         }}>Показать все товары</button
       >
     </div>

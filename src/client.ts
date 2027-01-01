@@ -9,12 +9,19 @@ export type OrderView = {
   payment: string | null
   demo: boolean
 }
-
+export type Access = { number: string; token: string } | null
 type ApiOrder = Omit<typeof order, 'invoice' | 'totalKopecks'> & {
   invoice: typeof order.invoice | null
   totalKopecks: number | null
   stage: string
   isDemo: boolean
+}
+
+export function parseLink(hash: string): Access {
+  const params = new URLSearchParams(hash.slice(1))
+  if (!params.has('order') && !params.has('token')) return null
+  const unique = (key: string) => (params.getAll(key).length === 1 ? params.get(key)! : '')
+  return { number: unique('order'), token: unique('token') }
 }
 
 // Only the demonstration has a local fallback. Never substitute it for a private request.
@@ -30,42 +37,89 @@ export function localView(scenario: Scenario): OrderView {
   }
 }
 
-export const privateLink = new URLSearchParams(location.hash.slice(1))
-export const isPrivate = privateLink.has('order') || privateLink.has('token')
-export const withApi = isPrivate || import.meta.env.VITE_USE_API === 'true'
+function checkOrder(dto: ApiOrder) {
+  const text = (v: unknown) => typeof v === 'string' && v.trim().length > 0
+  const payer = dto?.payer
+  if (
+    !payer ||
+    ![payer.name, payer.inn, payer.kpp, payer.address, payer.email].every(text) ||
+    !Array.isArray(dto.items) ||
+    !dto.items.length ||
+    dto.items.length > 500 ||
+    dto.totalCount !== dto.items.length ||
+    dto.currency !== 'RUB' ||
+    !['unpaid', 'paid', 'none'].includes(dto.paymentStatus) ||
+    (dto.paymentStatus === 'none' ? dto.invoice !== null : !text(dto.invoice?.number))
+  )
+    return false
+  const ids = new Set<number>()
+  let count = 0,
+    total = 0
+  for (const item of dto.items) {
+    if (
+      !item ||
+      !Number.isSafeInteger(item.id) ||
+      ids.has(item.id) ||
+      !text(item.clientName) ||
+      !text(item.unit) ||
+      !Number.isInteger(item.quantity) ||
+      item.quantity <= 0 ||
+      (item.shippingEta != null && !text(item.shippingEta))
+    )
+      return false
+    ids.add(item.id)
+    if (item.status === 'matched') {
+      const price = item.unitPriceKopecks
+      if (
+        !text(item.supplierName) ||
+        price == null ||
+        !Number.isSafeInteger(price) ||
+        price <= 0 ||
+        item.lineTotalKopecks !== item.quantity * price
+      )
+        return false
+      count++
+      total += item.lineTotalKopecks
+    } else if (
+      !['pending', 'unavailable'].includes(item.status) ||
+      item.supplierName != null ||
+      item.unitPriceKopecks != null ||
+      item.lineTotalKopecks != null
+    )
+      return false
+  }
+  return (
+    count === dto.processedCount && Number.isSafeInteger(total) && (count ? total : null) === dto.totalKopecks
+  )
+}
 
-export async function readOrder(scenario: Scenario, abort: AbortSignal): Promise<OrderView> {
-  const number = isPrivate ? privateLink.get('order') : order.number
-  const token = privateLink.get('token')
-  if (!number || !/^[\w-]{1,48}$/.test(number) || (isPrivate && !token)) throw Error('Invalid order link')
+export async function readOrder(scenario: Scenario, access: Access, abort: AbortSignal): Promise<OrderView> {
+  const number = access?.number ?? order.number
+  if (access && (!/^[\w-]{1,48}$/.test(number) || !/^[a-f\d]{64}$/i.test(access.token)))
+    throw Error('Invalid link')
   const path = '/api/orders/' + number
-  const signal = AbortSignal.any([abort, AbortSignal.timeout(10000)])
-  const headers: HeadersInit = token ? { Authorization: 'Bearer ' + token } : {}
-  const request = { headers, signal, cache: 'no-store' } as const
-  const response = await fetch(path + (isPrivate ? '' : '?scenario=' + scenario.id), request)
+  const headers: HeadersInit = access ? { Authorization: 'Bearer ' + access.token } : {}
+  const response = await fetch(path + (access ? '' : '?scenario=' + scenario.id), {
+    headers,
+    signal: AbortSignal.any([abort, AbortSignal.timeout(10000)]),
+    cache: 'no-store',
+  })
   if (!response.ok) throw Error('Cannot access order')
   const dto: ApiOrder = await response.json()
   const current = scenarios.find((s) => s.id === dto.stage)
   if (
     dto.number !== number ||
-    dto.isDemo !== !isPrivate ||
+    dto.isDemo !== !access ||
     !current ||
-    !dto.items?.length ||
-    (!isPrivate && current.id !== scenario.id)
+    !checkOrder(dto) ||
+    (!access && current.id !== scenario.id)
   )
     throw Error('Unexpected order')
-  let invoice = dto.invoice ? path + '/invoice' : null
-  if (token && invoice) {
-    const pdf = await fetch(invoice, request)
-    if (!pdf.ok || !pdf.headers.get('content-type')?.startsWith('application/pdf'))
-      throw Error('Invoice unavailable')
-    invoice = URL.createObjectURL(await pdf.blob())
-  }
   return {
     scenario: current,
     number,
     payer: dto.payer,
-    invoice,
+    invoice: dto.invoice ? path + '/invoice' : null,
     demo: dto.isDemo,
     payment: dto.paymentStatus === 'none' ? null : dto.paymentStatus,
     data: {
@@ -75,8 +129,4 @@ export async function readOrder(scenario: Scenario, abort: AbortSignal): Promise
       other: dto.items.length - dto.processedCount,
     },
   }
-}
-
-export function release(view: OrderView | null) {
-  if (view?.invoice?.startsWith('blob:')) URL.revokeObjectURL(view.invoice)
 }

@@ -4,27 +4,28 @@
     ChevronDown,
     Check,
     CircleCheck,
-    Download,
     Printer,
     SlidersHorizontal,
     X,
     FileText,
     Info,
-    Eye,
     Copy,
   } from '@lucide/svelte'
   import { scenarios, steps, price, type Scenario } from './order'
   import Products from './Products.svelte'
   import illustration from './parcel.svg'
 
-  import type { OrderView } from './client'
+  import Invoice from './Invoice.svelte'
+  import type { OrderView, Access } from './client'
   let {
     view,
+    access,
     load,
     offline,
     loading,
   }: {
     view: OrderView
+    access: Access
     load: (scenario: Scenario) => void
     offline: boolean
     loading: boolean
@@ -32,6 +33,12 @@
   let { scenario, data, number, invoice, payer, payment, demo } = $derived(view)
   let modal: HTMLDialogElement
   let copied = $state(false)
+  let manualCopy = $state(false)
+  let copyTimer: ReturnType<typeof setTimeout>
+  function resetCopy() {
+    clearTimeout(copyTimer)
+    copied = manualCopy = false
+  }
   const details = $derived([
     ['Плательщик', payer.name],
     ['ИНН', payer.inn],
@@ -40,11 +47,13 @@
     ['Электронная почта', payer.email],
   ])
   async function copyDetails() {
+    resetCopy()
     try {
       await navigator.clipboard.writeText(details.map((row) => row.join(': ')).join('\n'))
       copied = true
-      setTimeout(() => (copied = false), 2000)
+      copyTimer = setTimeout(resetCopy, 2200)
     } catch {
+      manualCopy = true
       const range = document.createRange()
       range.selectNodeContents(modal.querySelector('dl')!)
       window.getSelection()?.removeAllRanges()
@@ -72,7 +81,12 @@
         </select>
       </label>
     {/if}
-    <button class="company" onclick={() => modal.showModal()} aria-label="Реквизиты покупателя">
+    <button
+      class="company"
+      onclick={() => modal.showModal()}
+      aria-label={payer.name + ' — реквизиты покупателя'}
+      aria-haspopup="dialog"
+    >
       <span class="building"><Building2 size={19} /></span>
       <span>{payer.name}</span><ChevronDown size={16} />
     </button>
@@ -82,11 +96,16 @@
 <main class="wrap">
   <div class="heading">
     <h1>Заявка №{number}</h1>
-    <button class="print" onclick={() => window.print()} aria-label="Распечатать заявку"
-      ><Printer size={17} /> <span>Печать</span></button
+    <button
+      class="print"
+      onclick={() => window.print()}
+      aria-label="Печать всей заявки"
+      title="Печать всей заявки"><Printer size={17} /> <span>Печать</span></button
     >
   </div>
-  <button class="payer" onclick={() => modal.showModal()}>{payer.name}<span>Реквизиты</span></button>
+  <button class="payer" aria-haspopup="dialog" onclick={() => modal.showModal()}
+    >{payer.name}<span>Реквизиты</span></button
+  >
   {#if offline}
     <p class="offline" role="status">
       Нет связи с сервером. Показываем сохранённый учебный пример.
@@ -108,13 +127,13 @@
           {:else}При получении сверьте товары с накладной.{/if}
         </p>
       </div>
-      <ol>
+      <ol aria-label="Этапы заявки">
         {#each steps as label, i}
           <li
             class={{ done: i < scenario.step || scenario.id === 'shipped', active: i === scenario.step }}
             aria-current={i === scenario.step ? 'step' : undefined}
           >
-            <div class="track">
+            <div class="track" aria-hidden="true">
               <span class="node">
                 {#if i < scenario.step || scenario.id === 'shipped'}
                   <Check size={14} strokeWidth={3} />
@@ -123,14 +142,16 @@
                 {:else}{i + 1}{/if}
               </span>
             </div>
-            {label}
+            {#if i === 2}
+              <span class="full-step">{label}</span><span class="short-step">Счёт</span>
+            {:else}{label}{/if}
           </li>
         {/each}
       </ol>
     </section>
     <section class="bill card">
       <div class="bill-top">
-        <h2>Сумма по заявке</h2>
+        <h2>{scenario.id === 'selection' && data.count ? 'Сумма на сегодня' : 'Сумма по заявке'}</h2>
         {#if payment}
           <span class={['badge', { paid: payment === 'paid' }]}>
             {payment === 'paid' ? 'Оплачено' : 'Не оплачено'}
@@ -140,31 +161,20 @@
       {#if data.total !== null}
         <strong class="total">{price(data.total)}</strong>
         <p>
-          За {data.count} из {data.items.length} позиций. {scenario.step === 1
-            ? 'Сумма может измениться после подбора.'
-            : 'В счёт включены только подобранные товары.'}
+          {#if scenario.id === 'selection'}
+            В расчёте {data.count} из {data.items.length} позиций. Итог может измениться.
+          {:else if demo}
+            Исходный PDF отражает статус подбора и оплаты на дату выставления счёта.
+          {:else}
+            В счёте {data.count} из {data.items.length} позиций.
+          {/if}
         </p>
       {:else}
         <strong class="total small">Уточняем цены</strong>
         <p>Когда поставщики подтвердят цены, здесь появятся сумма и счёт.</p>
       {/if}
       {#if invoice}
-        <div class="actions">
-          <a
-            class="primary"
-            href={invoice}
-            download={demo ? 'invoice-demo.pdf' : 'invoice-' + number + '.pdf'}
-            ><Download size={18} />Скачать счёт <span>PDF</span></a
-          >
-          <a
-            class="view"
-            aria-label="Открыть счёт в новой вкладке"
-            title="Посмотреть счёт"
-            href={invoice}
-            target="_blank"
-            rel="noopener"><Eye size={19} /></a
-          >
-        </div>
+        <Invoice {invoice} {access} />
       {:else}
         <button disabled class="primary"><FileText size={18} /> Счёт ещё не готов</button>
       {/if}
@@ -178,7 +188,7 @@
     </footer>{/if}
 </main>
 
-<dialog bind:this={modal} aria-labelledby="details-title">
+<dialog bind:this={modal} onclose={resetCopy} aria-labelledby="details-title">
   <div class="dialog-title">
     <h2 id="details-title">Реквизиты покупателя</h2>
     <button aria-label="Закрыть" onclick={() => modal.close()}><X size={20} /></button>
@@ -189,8 +199,9 @@
       <dd>{value}</dd>
     {/each}
   </dl>
-  <p>{payer.note}</p>
-  <button class="primary" onclick={copyDetails}>
+  {#if payer.note}<p>{payer.note}</p>{/if}
+  {#if manualCopy}<p role="status">Реквизиты выделены. Скопируйте их вручную.</p>{/if}
+  <button class="primary" aria-live="polite" onclick={copyDetails}>
     {#if copied}<CircleCheck size={18} /> Скопировано{:else}<Copy size={18} /> Скопировать реквизиты{/if}
   </button>
 </dialog>

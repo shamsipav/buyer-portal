@@ -132,3 +132,25 @@ test('private buyer, authorized updates, version conflicts and history', async (
     stages.map((stage, i) => [i + 1, stage, payment[i]]),
   )
 })
+
+test('invalid form values cannot create an order or reserve its number', async () => {
+  const number = randomUUID()
+  for (const mutate of [
+    (p) => (p.order.payer = null),
+    (p) => (p.order.payer.name = '  '),
+    (p) => (p.order.payer.inn = '123'),
+    (p) => (p.order.payer.kpp = '00000000X'),
+    (p) => (p.order.payer.email = 'invalid-address'),
+    (p) => (p.order.items[0].quantity = 0),
+    (p) => (p.order.items[0].unitPriceKopecks = -1),
+    (p) => (p.order.items[1].id = p.order.items[0].id),
+    (p) => (p.order.items[9].unitPriceKopecks = 0),
+    (p) => (p.order.paymentStatus = 'paid'),
+    (p) => (p.pdfBase64 = Buffer.from('no document').toString('base64')),
+  ]) {
+    const invalid = structuredClone(payload(number, 1))
+    mutate(invalid)
+    await request(orders, 400, key, 'POST', invalid)
+  }
+  await request(orders + '/' + number, 404, key)
+})

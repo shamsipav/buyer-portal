@@ -105,6 +105,7 @@ footer,
 }
 .demo {
   position: relative;
+  overflow: hidden;
   margin-left: auto;
   cursor: pointer;
   border: 1px solid #dce3ee;
@@ -227,7 +228,7 @@ ol {
 }
 li {
   flex: 1;
-  color: #5c6e8b;
+  color: #445975;
   font-weight: 500;
   font-size: 13px;
   white-space: nowrap;
@@ -326,6 +327,7 @@ li:last-child .track:after {
 }
 .total {
   display: block;
+  overflow-wrap: anywhere;
   font-size: 35px;
   font-weight: 690;
   letter-spacing: -1.4px;
@@ -360,11 +362,11 @@ dialog p {
 }
 .primary span {
   font-size: 11px;
-  opacity: 0.86;
+  opacity: 1;
   letter-spacing: 0.2px;
   padding: 2px 5px;
   border-radius: 4px;
-  background: #ffffff28;
+  background: #164ad0;
 }
 .primary:not(:disabled):hover {
   background: #1148d6;
@@ -380,10 +382,12 @@ dialog p {
   overflow: hidden;
 }
 .toolbar {
+  flex-wrap: wrap;
   padding: 22px 26px;
   gap: 25px;
 }
 .filters {
+  flex-wrap: wrap;
   gap: 4px;
 }
 .filters button {
@@ -434,7 +438,7 @@ dialog p {
   background: transparent;
 }
 .search input::placeholder {
-  color: #748097;
+  color: #596981;
 }
 table {
   border-spacing: 0;
@@ -483,7 +487,7 @@ strong {
   font-weight: 620;
 }
 .supplier {
-  color: var(--muted);
+  color: #526581;
   font-size: 13px;
   margin-top: 5px;
   gap: 6px;
@@ -592,4 +596,67 @@ h1,
 }
 .description > div {
   min-width: 0;
+}
+
+.invoice-error {
+  margin-top: auto;
+  color: #98420b;
+}
+.invoice-error button {
+  min-height: 40px;
+  color: var(--blue);
+}
+.search button,
+.dialog-title button {
+  border-radius: 7px;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  margin-right: -10px;
+}
+.search button:hover,
+.dialog-title button:hover {
+  background: var(--soft);
+}
+.search button {
+  margin-left: -8px;
+}
+.sku {
+  overflow-wrap: anywhere;
+  color: var(--blue);
+  font-weight: 550;
+}
+.sent {
+  color: #087352;
+  font-weight: 550;
+}
+.company {
+  max-width: 32%;
+  text-align: left;
+}
+.company span:nth-child(2) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.building {
+  flex: none;
+}
+.company,
+.print {
+  min-height: 40px;
+}
+.bill-top {
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.bill h2 {
+  font-size: 13px;
+}
+.badge {
+  white-space: nowrap;
+}
+
+.short-step {
+  display: none;
 }

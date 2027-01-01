@@ -27,5 +27,12 @@ test('new order hides later quotes and snapshots do not change source data', () 
   assert.equal(snapshot(scenarios[4]).items[9].status, 'unavailable')
   assert.equal(snapshot(scenarios[1]).items[9].status, 'pending')
   assert.equal(filterItems(order.items, 'matched', 'sinikon demo-001').length, 1)
-  assert.equal(filterItems(order.items, 'other', '160/110')[0].id, 10)
+  assert.equal(filterItems(order.items, 'pending', '160/110')[0].id, 10)
+})
+
+test('search tolerates decimal dimensions, nonbreaking hyphens and whitespace', () => {
+  assert.equal(filterItems(order.items, 'all', '  DEMO‑008  ')[0].id, 8)
+  assert.equal(filterItems(order.items, 'matched', '110x3,2')[0].id, 1)
+  assert.equal(filterItems(order.items, 'pending', '  ').length, 1)
+  assert.equal(filterItems(order.items, 'unavailable', '').length, 0)
 })
