@@ -1,9 +1,16 @@
 <script lang="ts">
   import { CornerDownRight, Search, X, Clock3, PackageOpen, PackageSearch } from '@lucide/svelte'
-  import { price, filterItems, type Scenario, type Filter, type snapshot } from './order'
+  import { price, productName, filterItems, type Scenario, type Filter, type snapshot } from './order'
   import Product from './Product.svelte'
   let { data, scenario, demo }: { data: ReturnType<typeof snapshot>; scenario: Scenario; demo: boolean } =
     $props()
+  let productSection: HTMLElement
+  export function showPending() {
+    query = ''
+    filter = 'pending'
+    productSection.querySelector<HTMLButtonElement>('[data-filter="pending"]')?.focus({ preventScroll: true })
+    productSection.scrollIntoView({ block: 'start' })
+  }
   let query = $state('')
   let filter = $state<Filter>('all')
   let search: HTMLInputElement
@@ -27,13 +34,13 @@
 </script>
 
 <svelte:window onbeforeprint={() => (printing = true)} onafterprint={() => (printing = false)} />
-<section class="products card" aria-label="Состав заявки">
+<section bind:this={productSection} class="products card" aria-label="Состав заявки">
   <div class="toolbar">
     <h2>Товары</h2>
     <div class="filters" role="group" aria-label="Фильтр по подбору">
       {#each filters as f}
         {#if f.count || f.id === 'all'}
-          <button aria-pressed={filter === f.id} onclick={() => (filter = f.id)}
+          <button data-filter={f.id} aria-pressed={filter === f.id} onclick={() => (filter = f.id)}
             >{f.label}<span>{f.count}</span></button
           >
         {/if}
@@ -72,12 +79,12 @@
             <div class="description">
               {#if demo}<Product id={item.id} />{:else}<PackageOpen size={24} />{/if}
               <div>
-                <strong>{item.clientName}</strong>
+                <strong>{productName(item.clientName)}</strong>
                 <div class="supplier">
                   {#if item.supplierName}
                     <CornerDownRight size={15} />
                     <span
-                      ><span class="supplier-label">Поставщик · </span>{item.supplierName}
+                      ><span class="supplier-label">Предложение</span>{productName(item.supplierName)}
                       {#if query.trim() && item.supplierSku}<span class="sku">
                           · {item.supplierSku}</span
                         >{/if}
@@ -131,6 +138,8 @@
   {/if}
   <div class="table-end">
     <span aria-live="polite">Показано {visible.length} из {data.items.length}</span>
-    {#if data.total !== null}<strong>Итого по заявке &nbsp; {price(data.total)}</strong>{/if}
+    {#if data.total !== null && visible.length === data.items.length}<strong
+        >Итого по заявке &nbsp; {price(data.total)}</strong
+      >{/if}
   </div>
 </section>

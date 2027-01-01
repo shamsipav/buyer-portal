@@ -19,8 +19,7 @@ export const scenarios = [
     step: 1,
     title: 'Подбираем товары',
     payment: order.paymentStatus,
-    message:
-      'Подобрали 9 из 10 товаров. Уточняем цену и срок отгрузки тройника DN160/110. Дождитесь итогового предложения.',
+    message: 'Проверяем цены и сроки отгрузки. Дождитесь итогового предложения.',
   },
   {
     id: 'offer',
@@ -75,6 +74,11 @@ const format = new Intl.NumberFormat('ru-RU', {
 })
 export function price(kopecks: number) {
   return format.format(kopecks / 100)
+}
+
+// Keep dimensions together in the UI. Source data and search strings remain unchanged.
+export function productName(text: string) {
+  return text.replace(/(\d) +(мм|см|м|кг|мл|л|шт\.?)(?=$|[\s,;.)])/giu, '$1\u00a0$2')
 }
 
 function normalize(text: string) {

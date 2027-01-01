@@ -31,6 +31,8 @@
     loading: boolean
   } = $props()
   let { scenario, data, number, invoice, payer, payment, demo } = $derived(view)
+  let products = $state<Products>()
+  const waiting = $derived(data.items.filter((item) => item.status === 'pending'))
   let modal: HTMLDialogElement
   let copied = $state(false)
   let manualCopy = $state(false)
@@ -108,7 +110,14 @@
         <span class="eyebrow">Статус заявки</span>
         <h2>{scenario.title}</h2>
         <p>
-          {#if demo}{scenario.message}
+          {#if demo && scenario.id === 'selection' && waiting.length === 1}
+            Уточняем цену и срок отгрузки по позиции
+            <button
+              class="pending-link"
+              onclick={() => products?.showPending()}
+              aria-label={'Показать позицию ' + waiting[0].clientName}>{waiting[0].clientName}</button
+            >. Дождитесь итогового предложения.
+          {:else if demo}{scenario.message}
           {:else if scenario.id === 'received'}Заявка получена. Дождитесь подбора товаров.
           {:else if scenario.id === 'selection'}Сверьте подобранные позиции. Остальные товары ещё в работе.
           {:else if scenario.id === 'offer'}Проверьте состав предложения и скачайте счёт.
@@ -170,7 +179,7 @@
     </section>
   </div>
   {#key scenario.id}
-    <Products {data} {scenario} {demo} />
+    <Products bind:this={products} {data} {scenario} {demo} />
   {/key}
   {#if demo}<footer>
       <Info size={16} /> Учебная заявка. Все реквизиты вымышлены, счёт не предназначен для оплаты.

@@ -1,6 +1,41 @@
-@media (min-width: 781px) {
+@media (min-width: 901px) {
   .supplier-label {
     display: none;
+  }
+}
+@media screen and (min-width: 1081px) {
+  .description strong {
+    font-size: 15px;
+  }
+  .supplier {
+    font-size: 14px;
+  }
+}
+@media screen and (min-width: 901px) and (max-width: 1080px) {
+  .description {
+    gap: 10px;
+  }
+  .product {
+    width: 40px;
+    height: 40px;
+  }
+  .description strong,
+  .supplier > span {
+    text-wrap: balance;
+  }
+  th:last-child {
+    width: 158px;
+    white-space: normal;
+    text-wrap: balance;
+  }
+  .shipping {
+    white-space: normal;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+  .shipping span:last-child {
+    display: block;
+    min-width: 111px;
   }
 }
 @media (max-width: 1080px) {
@@ -95,15 +130,8 @@
   th:last-child {
     padding-right: 18px;
   }
-  .product {
-    width: 42px;
-    height: 42px;
-  }
-  .description {
-    gap: 10px;
-  }
 }
-@media (max-width: 780px) {
+@media screen and (max-width: 900px) {
   .products table,
   .products tbody {
     display: block;
@@ -114,7 +142,7 @@
   .products tr {
     display: grid;
     grid-template-columns: 0.85fr 1fr 1fr;
-    gap: 14px 8px;
+    gap: 12px 8px;
     border-top: 1px solid var(--line);
     padding: 18px;
     text-align: left;
@@ -133,16 +161,36 @@
   .products td:nth-child(4) {
     text-align: right;
   }
-  .products td:nth-child(2),
-  .products td:nth-child(3),
-  .products td:nth-child(4) {
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
+
   .supplier-label {
-    color: #45597b;
-    font-weight: 580;
+    color: #3a5278;
+    font-weight: 590;
+    margin-right: 0.45em;
+    white-space: nowrap;
   }
+  .supplier-label::after {
+    content: ' →';
+  }
+  .supplier {
+    margin-top: 0;
+  }
+  .products .shipping {
+    padding-top: 9px;
+    border-top: 1px dashed var(--line);
+  }
+  .description > div {
+    display: contents;
+  }
+  .description .supplier {
+    grid-column: 1/-1;
+  }
+  .description > svg {
+    justify-self: center;
+  }
+  .description strong {
+    text-wrap: balance;
+  }
+
   .supplier > svg {
     display: none;
   }
@@ -168,11 +216,14 @@
     font-size: 12px;
   }
   .product {
-    width: 46px;
-    height: 46px;
+    width: 40px;
+    height: 40px;
   }
   .description {
-    align-items: start;
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: 8px 12px;
+    align-items: center;
   }
   .table-end {
     padding: 16px 18px;
@@ -182,6 +233,70 @@
   }
   .table-end span {
     font-size: 12px;
+  }
+}
+@media screen and (min-width: 390px) and (max-width: 900px) {
+  .description strong {
+    font-size: 15px;
+  }
+}
+@media screen and (min-width: 560px) and (max-width: 900px) {
+  .products tr {
+    grid-template-columns: 1fr 1fr 1fr 1.6fr;
+    row-gap: 11px;
+  }
+  .products .shipping {
+    display: block;
+    grid-column: auto;
+    text-align: right;
+    border: 0;
+    padding-top: 0;
+    font-size: 14px;
+  }
+  .products td:nth-child(4) {
+    text-align: left;
+  }
+  .products .description {
+    grid-template-columns: 44px minmax(0, 1fr);
+  }
+  .products .description > div {
+    display: block;
+  }
+  .products .description strong {
+    text-wrap: pretty;
+  }
+  .products .description .supplier {
+    margin-top: 4px;
+  }
+  .products .description > svg {
+    align-self: start;
+  }
+}
+@media screen and (min-width: 901px) {
+  .products td {
+    vertical-align: top;
+  }
+  .products td:not(:first-child) {
+    padding-top: 26px;
+  }
+  .products .description {
+    align-items: flex-start;
+  }
+  .products .shipping {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    max-width: 220px;
+  }
+  .products td:nth-child(2) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    min-width: 76px;
+  }
+  .products td:nth-child(3),
+  .products td:nth-child(4) {
+    white-space: normal;
+    min-width: 95px;
+    overflow-wrap: anywhere;
   }
 }
 @media (max-width: 670px) {
@@ -340,9 +455,6 @@
     min-width: 15px;
     padding: 1px 4px;
   }
-  .supplier {
-    font-size: 12px;
-  }
   footer {
     align-items: start;
     font-size: 12px;
@@ -441,6 +553,21 @@
     outline: 3px solid #e5efff;
   }
 }
+@media screen {
+  .products {
+    scroll-margin-top: 12px;
+  }
+  .pending-link {
+    display: inline;
+    font-weight: 600;
+    color: #1b4bc1;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: #7496de;
+    overflow-wrap: anywhere;
+    text-align: inherit;
+  }
+}
 @media print {
   @page {
     size: A4;
@@ -506,6 +633,13 @@
   }
   li {
     font-size: 10px;
+  }
+  .description {
+    display: flex;
+    gap: 10px;
+  }
+  .description > div {
+    display: block;
   }
   .progress ol,
   .invoice-error,

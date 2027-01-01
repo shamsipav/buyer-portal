@@ -146,3 +146,51 @@ test('Last scenario is reachable with a short mobile viewport', async ({ page })
   await page.getByRole('option').last().click()
   await expect(page.locator('.progress h2')).toHaveText('Заказ отгружен')
 })
+
+test('Pending item shortcut clears search without showing the invoice total as its price', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 667 })
+  await page.goto('/')
+  await page.getByRole('textbox').fill('Sinikon')
+  await page.getByRole('button', { name: /Показать позицию/ }).click()
+  await expect(page.locator('tbody tr')).toHaveCount(1)
+  await expect(page.locator('tbody tr')).toBeInViewport()
+  await expect(page.locator('tbody tr')).toContainText('Тройник DN160/110')
+  await expect(page.locator('.products')).not.toContainText('₽')
+  await expect(page.locator('.total')).toHaveText('131 786 ₽')
+  await expect(page.getByRole('textbox')).toHaveValue('')
+  await page.getByRole('button', { name: /Все/ }).click()
+  await expect(page.locator('.table-end')).toContainText('131 786 ₽')
+})
+
+test('Long buyer and supplier names stay readable at 125% text size', async ({ page }) => {
+  const dto = details('TEST-LONG')
+  const title =
+    'Труба ПВХ для наружных сетей канализации с раструбом, уплотнительным кольцом и дополнительным покрытием, DN110×3,2, SN4, 3000 мм'
+  dto.items[0] = { ...dto.items[0], clientName: title, supplierName: title + ' ' + 'AB123'.repeat(22) }
+  await page.route('**/api/orders/TEST-LONG', (route) => route.fulfill({ json: dto }))
+  await page.route('**/api/orders/TEST-LONG/invoice', (route) =>
+    route.fulfill({ contentType: 'application/pdf', body: invoice }),
+  )
+  await page.goto('/' + link(dto.number))
+  await expect(page.locator('tbody tr')).toHaveCount(10)
+  await page.addStyleTag({
+    content: '.description strong {font-size:18.75px!important} .supplier {font-size:17.5px!important}',
+  })
+  for (const width of [320, 390, 768, 800, 901, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 850 })
+    const row = page.locator('tbody tr').first()
+    await expect(row.locator('.description strong')).toHaveText(title)
+    await expect(row.locator('.supplier')).toContainText(dto.items[0].supplierName)
+    const clipping = await row.evaluate((el) =>
+      [
+        el.closest('.products'),
+        ...el.querySelectorAll('td, .description, .supplier, .description strong, .supplier > span'),
+      ]
+        .filter((e) => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1)
+        .map((e) => e.className),
+    )
+    expect(clipping, 'overflow at ' + width).toEqual([])
+  }
+})

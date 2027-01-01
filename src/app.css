@@ -426,7 +426,7 @@ th {
 }
 th {
   background: #f8fafd;
-  color: #62728b;
+  color: #526481;
   font-size: 12px;
   font-weight: 550;
   padding-block: 12px;
@@ -457,8 +457,16 @@ tr:hover td {
 strong {
   font-weight: 620;
 }
+.description strong,
+.supplier > span:not(.waiting) {
+  display: block;
+  line-height: 1.45;
+  text-wrap: pretty;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .supplier {
-  color: #526581;
+  color: #465c79;
   font-size: 13px;
   margin-top: 5px;
   gap: 6px;
